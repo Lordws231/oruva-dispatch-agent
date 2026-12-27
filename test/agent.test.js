@@ -1,27 +1,38 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { assignOrder, rankRiders, DEMO_RIDERS } = require('../src/agent');
+const { parseRequest, quoteFare, handleRequest } = require('../src/agent');
 
-test('assigns the best same-zone rider', () => {
-  const r = assignOrder({ id: 'o1', pickupZone: 'Ikeja', weightKg: 2, parcelSize: 'small', slaMinutes: 60 }, DEMO_RIDERS);
-  assert.strictEqual(r.status, 'assigned');
-  assert.strictEqual(r.rider.riderId, 'rider-ada');
+test('parses a Pidgin ride request', () => {
+  const r = parseRequest('Abeg, I wan go Yaba from Ikeja');
+  assert.strictEqual(r.language, 'pidgin');
+  assert.strictEqual(r.from, 'Ikeja');
+  assert.strictEqual(r.to, 'Yaba');
 });
 
-test('large parcel is not assigned to a motorcycle', () => {
-  const ranked = rankRiders({ id: 'o2', pickupZone: 'Ikeja', weightKg: 40, parcelSize: 'large', slaMinutes: 60 }, DEMO_RIDERS);
-  assert.strictEqual(ranked.find((x) => x.riderId === 'rider-ada').eligible, false);
+test('parses an English ride request', () => {
+  const r = parseRequest('I need a ride from Ikeja to Yaba please');
+  assert.strictEqual(r.from, 'Ikeja');
+  assert.strictEqual(r.to, 'Yaba');
 });
 
-test('queues when no rider is eligible', () => {
-  const r = assignOrder({ id: 'o3', pickupZone: 'Ikeja', weightKg: 2, slaMinutes: 120 },
-    [{ id: 'x', name: 'X', zone: 'Ikeja', vehicle: 'car', available: false }]);
-  assert.strictEqual(r.status, 'queued');
+test('parses a Yoruba ride request', () => {
+  const r = parseRequest('Mo fe lo Yaba lati Ikeja, jowo');
+  assert.strictEqual(r.language, 'yoruba');
+  assert.strictEqual(r.from, 'Ikeja');
+  assert.strictEqual(r.to, 'Yaba');
 });
 
-test('escalates when SLA is at risk and nobody is eligible', () => {
-  const r = assignOrder({ id: 'o4', pickupZone: 'Ikeja', weightKg: 2, slaMinutes: 10 },
-    [{ id: 'x', name: 'X', zone: 'Ikeja', vehicle: 'car', available: false }]);
-  assert.strictEqual(r.status, 'escalated');
+test('quotes a fixed fare with no surge', () => {
+  const q = quoteFare('Ikeja', 'Yaba');
+  assert.strictEqual(q.surgeMultiplier, 1);
+  assert.ok(q.fare > 0);
+});
+
+test('full dispatch matches a driver and simulates connector without env', async () => {
+  const r = await handleRequest('Abeg, I wan go Yaba from Ikeja', { env: {} });
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.driver.id, 'driver-ada');
+  assert.strictEqual(r.connector.mode, 'simulated');
+  assert.match(r.summary, /no surge/);
 });
