@@ -1,0 +1,12 @@
+{
+  "name": "oruva-dispatch-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Oruva Dispatch Agent for Fly.io Hack-mas",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}
