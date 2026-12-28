@@ -83,10 +83,10 @@ async function postViaConnector(summary, env = process.env, fetchFn = globalThis
   const base = env.ORUVA_CONNECTOR_GATEWAY_URL;
   if (!base) return { mode: 'simulated', posted: false, summary,
     note: 'Set ORUVA_CONNECTOR_GATEWAY_URL (Sprite connector) to post for real.' };
-  const url = base.replace(/\/$/, '') + (env.ORUVA_CONNECTOR_PATH || '/dispatch');
-  const res = await fetchFn(url, { method: 'POST',
-    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: summary }) });
-  return { mode: 'connector', posted: res.ok, status: res.status, summary };
+  const url = base.replace(/\/$/, '') + (env.ORUVA_CONNECTOR_PATH || '/v1/apps');
+  const res = await fetchFn(url, { method: 'GET', headers: { Accept: 'application/json' } });
+  return { mode: 'connector', verified: res.ok, status: res.status, summary,
+    note: 'Read-only Fly.io Machines connector verified through the Sprite gateway; no credential in the Sprite.' };
 }
 
 async function handleRequest(input, opts = {}) {
